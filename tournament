@@ -1,0 +1,390 @@
+<!DOCTYPE html><html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BallBreakers Tournament Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-black text-white min-h-screen">  <header class="bg-red-700 p-5 shadow-lg">
+    <h1 class="text-3xl font-bold text-center">🏐 BallBreakers Tournament Manager</h1>
+  </header>  <main class="p-6 max-w-7xl mx-auto"><!-- Crear torneo -->
+<section class="bg-zinc-900 p-5 rounded-2xl mb-6">
+  <h2 class="text-2xl font-bold mb-4">Crear Torneo</h2>
+
+  <div class="grid md:grid-cols-3 gap-4">
+    <input id="tournamentName" type="text" placeholder="Nombre del torneo" class="p-3 rounded bg-zinc-800 border border-zinc-700" />
+
+    <input id="category" type="text" placeholder="Categoría" class="p-3 rounded bg-zinc-800 border border-zinc-700" />
+
+    <select id="groupsCount" class="p-3 rounded bg-zinc-800 border border-zinc-700">
+      <option value="2">2 grupos</option>
+      <option value="4">4 grupos</option>
+    </select>
+  </div>
+
+  <button onclick="createTournament()"
+    class="mt-4 bg-red-700 hover:bg-red-800 px-6 py-3 rounded-xl font-bold">
+    Crear torneo
+  </button>
+
+  <div id="tournamentInfo" class="mt-4"></div>
+</section>
+
+<!-- Equipos -->
+<section class="bg-zinc-900 p-5 rounded-2xl mb-6">
+  <h2 class="text-2xl font-bold mb-4">Equipos</h2>
+
+  <div class="grid md:grid-cols-3 gap-4">
+    <input id="teamName" type="text" placeholder="Nombre del equipo"
+      class="p-3 rounded bg-zinc-800 border border-zinc-700" />
+
+    <input id="coachName" type="text" placeholder="Entrenador"
+      class="p-3 rounded bg-zinc-800 border border-zinc-700" />
+
+    <button onclick="addTeam()"
+      class="bg-red-700 hover:bg-red-800 rounded-xl font-bold p-3">
+      Agregar equipo
+    </button>
+  </div>
+
+  <div id="teamsList" class="mt-6 grid md:grid-cols-2 gap-4"></div>
+</section>
+
+<!-- Sorteo -->
+<section class="bg-zinc-900 p-5 rounded-2xl mb-6">
+  <h2 class="text-2xl font-bold mb-4">Sorteo de grupos</h2>
+
+  <button onclick="drawGroups()"
+    class="bg-red-700 hover:bg-red-800 px-6 py-3 rounded-xl font-bold">
+    Generar grupos automáticamente
+  </button>
+
+  <div id="groupsContainer" class="grid md:grid-cols-2 gap-6 mt-6"></div>
+</section>
+
+<!-- Partidos -->
+<section class="bg-zinc-900 p-5 rounded-2xl mb-6">
+  <h2 class="text-2xl font-bold mb-4">Partidos</h2>
+
+  <button onclick="generateMatches()"
+    class="bg-red-700 hover:bg-red-800 px-6 py-3 rounded-xl font-bold mb-6">
+    Generar partidos
+  </button>
+
+  <div id="matchesContainer" class="space-y-4"></div>
+</section>
+
+<!-- Tabla -->
+<section class="bg-zinc-900 p-5 rounded-2xl">
+  <h2 class="text-2xl font-bold mb-4">Tabla de posiciones</h2>
+
+  <div id="standingsContainer"></div>
+</section>
+
+  </main>  <script>
+    let tournament = {}
+    let teams = []
+    let groups = {}
+    let matches = []
+    let standings = {}
+
+    function createTournament() {
+      const name = document.getElementById('tournamentName').value
+      const category = document.getElementById('category').value
+      const groupsCount = document.getElementById('groupsCount').value
+
+      tournament = {
+        name,
+        category,
+        groupsCount
+      }
+
+      document.getElementById('tournamentInfo').innerHTML = `
+        <div class="bg-zinc-800 p-4 rounded-xl border border-red-700">
+          <p><strong>Torneo:</strong> ${name}</p>
+          <p><strong>Categoría:</strong> ${category}</p>
+          <p><strong>Grupos:</strong> ${groupsCount}</p>
+        </div>
+      `
+    }
+
+    function addTeam() {
+      const teamName = document.getElementById('teamName').value
+      const coachName = document.getElementById('coachName').value
+
+      if (!teamName) {
+        alert('Ingresa un nombre de equipo')
+        return
+      }
+
+      teams.push({
+        name: teamName,
+        coach: coachName
+      })
+
+      renderTeams()
+
+      document.getElementById('teamName').value = ''
+      document.getElementById('coachName').value = ''
+    }
+
+    function renderTeams() {
+      const container = document.getElementById('teamsList')
+
+      container.innerHTML = ''
+
+      teams.forEach((team, index) => {
+        container.innerHTML += `
+          <div class="bg-zinc-800 p-4 rounded-xl border border-zinc-700">
+            <h3 class="text-xl font-bold text-red-500">${team.name}</h3>
+            <p>Entrenador: ${team.coach}</p>
+            <p>Equipo #${index + 1}</p>
+          </div>
+        `
+      })
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[array[i], array[j]] = [array[j], array[i]]
+      }
+    }
+
+    function drawGroups() {
+      const groupCount = parseInt(tournament.groupsCount)
+
+      if (!groupCount) {
+        alert('Primero crea el torneo')
+        return
+      }
+
+      groups = {}
+
+      for (let i = 0; i < groupCount; i++) {
+        groups[Grupo ${String.fromCharCode(65 + i)}] = []
+      }
+
+      let shuffled = [...teams]
+      shuffle(shuffled)
+
+      shuffled.forEach((team, index) => {
+        const groupName = Object.keys(groups)[index % groupCount]
+        groups[groupName].push(team)
+      })
+
+      renderGroups()
+      generateStandings()
+    }
+
+    function renderGroups() {
+      const container = document.getElementById('groupsContainer')
+
+      container.innerHTML = ''
+
+      for (const group in groups) {
+        let html = `
+          <div class="bg-zinc-800 p-5 rounded-2xl border border-red-700">
+            <h3 class="text-2xl font-bold mb-4 text-red-500">${group}</h3>
+        `
+
+        groups[group].forEach(team => {
+          html += `
+            <div class="bg-zinc-900 p-3 rounded mb-2">
+              ${team.name}
+            </div>
+          `
+        })
+
+        html += </div>
+
+        container.innerHTML += html
+      }
+    }
+
+    function generateMatches() {
+      matches = []
+
+      for (const group in groups) {
+        const groupTeams = groups[group]
+
+        for (let i = 0; i < groupTeams.length; i++) {
+          for (let j = i + 1; j < groupTeams.length; j++) {
+            matches.push({
+              group,
+              home: groupTeams[i].name,
+              away: groupTeams[j].name,
+              homeSets: 0,
+              awaySets: 0,
+              played: false
+            })
+          }
+        }
+      }
+
+      renderMatches()
+    }
+
+    function renderMatches() {
+      const container = document.getElementById('matchesContainer')
+
+      container.innerHTML = ''
+
+      matches.forEach((match, index) => {
+        container.innerHTML += `
+          <div class="bg-zinc-800 p-5 rounded-2xl border border-zinc-700">
+
+            <div class="flex justify-between items-center mb-4">
+              <div>
+                <p class="text-red-500 font-bold">${match.group}</p>
+                <h3 class="text-xl font-bold">
+                  ${match.home} vs ${match.away}
+                </h3>
+              </div>
+
+              <div>
+                ${match.played
+                  ? '<span class="bg-green-700 px-3 py-1 rounded">Finalizado</span>'
+                  : '<span class="bg-yellow-600 px-3 py-1 rounded">Pendiente</span>'
+                }
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <input type="number" min="0" id="home-${index}"
+                placeholder="Sets local"
+                class="p-3 rounded bg-zinc-900 border border-zinc-700" />
+
+              <input type="number" min="0" id="away-${index}"
+                placeholder="Sets visitante"
+                class="p-3 rounded bg-zinc-900 border border-zinc-700" />
+            </div>
+
+            <button onclick="saveResult(${index})"
+              class="bg-red-700 hover:bg-red-800 px-5 py-2 rounded-xl font-bold">
+              Guardar resultado
+            </button>
+          </div>
+        `
+      })
+    }
+
+    function generateStandings() {
+      standings = {}
+
+      for (const group in groups) {
+        standings[group] = []
+
+        groups[group].forEach(team => {
+          standings[group].push({
+            team: team.name,
+            pj: 0,
+            pg: 0,
+            pp: 0,
+            pts: 0
+          })
+        })
+      }
+
+      renderStandings()
+    }
+
+    function saveResult(index) {
+      const homeSets = parseInt(document.getElementById(home-${index}).value)
+      const awaySets = parseInt(document.getElementById(away-${index}).value)
+
+      if (isNaN(homeSets) || isNaN(awaySets)) {
+        alert('Ingresa los sets')
+        return
+      }
+
+      matches[index].homeSets = homeSets
+      matches[index].awaySets = awaySets
+      matches[index].played = true
+
+      recalculateStandings()
+      renderMatches()
+    }
+
+    function recalculateStandings() {
+      generateStandings()
+
+      matches.forEach(match => {
+        if (!match.played) return
+
+        const table = standings[match.group]
+
+        const home = table.find(t => t.team === match.home)
+        const away = table.find(t => t.team === match.away)
+
+        home.pj++
+        away.pj++
+
+        if (match.homeSets > match.awaySets) {
+          home.pg++
+          home.pts += 2
+
+          away.pp++
+          away.pts += 1
+        } else {
+          away.pg++
+          away.pts += 2
+
+          home.pp++
+          home.pts += 1
+        }
+      })
+
+      for (const group in standings) {
+        standings[group].sort((a, b) => b.pts - a.pts)
+      }
+
+      renderStandings()
+    }
+
+    function renderStandings() {
+      const container = document.getElementById('standingsContainer')
+
+      container.innerHTML = ''
+
+      for (const group in standings) {
+        let html = `
+          <div class="overflow-auto mb-8">
+            <h3 class="text-2xl font-bold text-red-500 mb-4">${group}</h3>
+
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="bg-red-700">
+                  <th class="p-3 text-left">Equipo</th>
+                  <th class="p-3">PJ</th>
+                  <th class="p-3">PG</th>
+                  <th class="p-3">PP</th>
+                  <th class="p-3">PTS</th>
+                </tr>
+              </thead>
+              <tbody>
+        `
+
+        standings[group].forEach(team => {
+          html += `
+            <tr class="bg-zinc-800 border-b border-zinc-700">
+              <td class="p-3 font-bold">${team.team}</td>
+              <td class="p-3 text-center">${team.pj}</td>
+              <td class="p-3 text-center">${team.pg}</td>
+              <td class="p-3 text-center">${team.pp}</td>
+              <td class="p-3 text-center text-red-500 font-bold">${team.pts}</td>
+            </tr>
+          `
+        })
+
+        html += `
+              </tbody>
+            </table>
+          </div>
+        `
+
+        container.innerHTML += html
+      }
+    }
+  </script></body>
+</html>
